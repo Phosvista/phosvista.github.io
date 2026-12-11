@@ -1,4 +1,4 @@
-/* Phosvista: one scroll story, drawn here with no libraries.
+/* PhosVista: one scroll story, drawn here with no libraries.
    Globe, flat map, the map taken apart, then ONE continuous camera zoom: the map, a city, one building,
    the server rack behind its window, one server, and inside it the running services, where an implant hides. */
 (function () {
