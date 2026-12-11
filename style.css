@@ -41,7 +41,7 @@ h1, h2, p { margin: 0; }
 }
 
 /* the story: a long section with a pinned canvas */
-.story { position: relative; height: 2200vh; } /* long on purpose: one wheel notch moves the zoom a little */
+.story { position: relative; height: 1800vh; } /* long on purpose: one wheel notch moves the zoom a little */
 .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
   background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px);
   background-size: 64px 64px; background-position: center; }
@@ -103,7 +103,7 @@ h1, h2, p { margin: 0; }
   .step { right: var(--pad); bottom: 28px; padding-top: 40px; max-width: none;
     background: linear-gradient(transparent, rgba(5, 5, 6, .9) 40%); }
   .rail { display: none; }
-  .story { height: 1800vh; }
+  .story { height: 1400vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

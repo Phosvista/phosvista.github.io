@@ -21,7 +21,7 @@
     var ctx = cv.getContext('2d');
     var steps = [].slice.call(sec.querySelectorAll('.step')), ticks = [].slice.call(sec.querySelectorAll('.rail i'));
     var hero = sec.querySelector('.story-hero');
-    var W = 0, H = 0, CX = 0, CY = 0, M = 0;
+    var W = 0, H = 0, CX = 0, CY = 0, M = 0, LITE = false;
     var D2R = Math.PI / 180;
     /* stages: globe, flat, apart, the zoom, inside the server */
     var E = [0, 0.1, 0.2, 0.28, 1];
@@ -291,12 +291,14 @@
       var h = b.h * g, x = b.x, y = b.y, w = b.w, d = b.d, s = view.s;
       if (h < 0.02 || !onScreen(iso(x + w / 2, y + d / 2, h / 2), (w + d + h) * s)) return;
       box(x, y, 0, w, d, h, '#171a24', 'rgba(157,184,245,0.2)');
-      if (h > 0.5) {
+      /* phones: window textures only on the buildings near the datacenter (or once they are large); a textured face is
+         a transformed pattern fill, the costliest thing in the city */
+      if (h > 0.5 && (!LITE || b.dist < 9 || s > 14)) {
         faceTex('F', x, y + d, 0.2, w, h - 0.28, TEX[b.tex], b.off, 0.34 / 8, 0.42 / 8);
         faceTex('S', x + w, y, 0.2, d, h - 0.28, TEX[b.tex], b.off + 37, 0.34 / 8, 0.42 / 8);
         poly([iso(x + w, y, 0), iso(x + w, y + d, 0), iso(x + w, y + d, h), iso(x + w, y, h)], 'rgba(0,0,0,0.25)');
       }
-      if (b.roof && g > 0.98) box(x + w * 0.3, y + d * 0.3, h, w * 0.3, d * 0.3, 0.22, '#20232e', 'rgba(157,184,245,0.18)');
+      if (b.roof && g > 0.98 && (!LITE || s > 10)) box(x + w * 0.3, y + d * 0.3, h, w * 0.3, d * 0.3, 0.22, '#20232e', 'rgba(157,184,245,0.18)');
     }
     /* a place to eat: lit shop front, a coloured awning, a glowing sign on the roof */
     function drawFood(b, time) {
@@ -348,7 +350,7 @@
     }
     function drawCar(x, y, ax, dir, col, s) {
       var l = 0.42, wd = 0.2, bw = ax ? wd : l, bd = ax ? l : wd;
-      if (!onScreen(iso(x, y, 0), 2 * s)) return;
+      if ((LITE && s < 7) || !onScreen(iso(x, y, 0), 2 * s)) return; /* phones: cars are 2-3 px then, 6 fills each */
       box(x - bw / 2, y - bd / 2, 0.03, bw, bd, 0.08, col, null);
       box(x - bw * 0.36, y - bd * 0.36, 0.11, bw * 0.72, bd * 0.72, 0.06, shade(col, 0.55), null);
       if (s < 6) return;
@@ -359,7 +361,7 @@
     }
     function drawTree(t, s) {
       var b = iso(t.x, t.y, 0), top = iso(t.x, t.y, t.r * 2.2);
-      if (!onScreen(b, 3 * s)) return;
+      if ((LITE && s < 5) || !onScreen(b, 3 * s)) return;
       ctx.strokeStyle = '#2a2018'; ctx.lineWidth = Math.max(1, s * 0.04);
       ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(top[0], top[1]); ctx.stroke(); ctx.lineWidth = 1;
       ctx.fillStyle = '#16301f'; ctx.beginPath(); ctx.ellipse(top[0], top[1], t.r * s * 1.1, t.r * s, 0, 0, 6.283); ctx.fill();
@@ -373,7 +375,7 @@
       poly([iso(X + Wd, Y, 0), iso(X + Wd, fy, 0), iso(X + Wd, fy, h), iso(X + Wd, Y, h)], 'rgba(0,0,0,0.3)');
       /* close up, every window on both faces is drawn sharp (a magnified texture blurs): frame, two panes,
          a sky reflection, lit offices. The side face is shaded after. */
-      if (s > 40 && g > 0.99) {
+      if (s > (LITE ? 110 : 40) && g > 0.99) { /* phones: the texture until very close (fewer windows on screen then) */
         var FP = function (f, u, z) { return f ? iso(X + Wd, Y + u, z) : iso(X + u, fy, z); };
         for (var f = 0; f < 2; f++) for (var c = 0; c < 7; c++) for (var r = 0; r < 22; r++) {
           var x0 = c * DCM.mw, z0 = r * DCM.mh;
@@ -382,13 +384,12 @@
           if (!onScreen(pts[0], DCM.mw * s * 2)) continue;
           poly(pts, '#2a303c');
           var a0 = x0 + DCM.inset, a1 = x0 + DCM.mw - DCM.inset, b0 = z0 + DCM.mh * 0.28, b1 = z0 + DCM.mh - DCM.inset;
-          var lit = rnd(c * 37 + r * 11 + 5 + f * 501) > 0.55, q0 = FP(f, a0, b1), q1 = FP(f, a1, b0);
-          var gr = ctx.createLinearGradient(q0[0], q0[1], q1[0], q1[1]);
-          if (lit) { gr.addColorStop(0, '#3b4a63'); gr.addColorStop(1, '#26324a'); } else { gr.addColorStop(0, '#1c2b44'); gr.addColorStop(1, '#0e1626'); }
-          poly([FP(f, a0, b0), FP(f, a1, b0), FP(f, a1, b1), FP(f, a0, b1)], gr);
+          /* flat glass colours (a new gradient for each of ~300 windows, every frame, was the heaviest part on phones) */
+          var lit = rnd(c * 37 + r * 11 + 5 + f * 501) > 0.55;
+          poly([FP(f, a0, b0), FP(f, a1, b0), FP(f, a1, b1), FP(f, a0, b1)], lit ? '#303e57' : '#152036');
           if (lit) poly([FP(f, a0, b1 - 0.025), FP(f, a1, b1 - 0.025), FP(f, a1, b1), FP(f, a0, b1)], 'rgba(255,226,170,0.35)');
           var w = a1 - a0, hh = b1 - b0;
-          poly([FP(f, a0 + w * 0.22, b1), FP(f, a0 + w * 0.5, b1), FP(f, a0 + w * 0.12, b0), FP(f, a0, b0), FP(f, a0, b0 + hh * 0.6)], 'rgba(200,220,255,0.08)');
+          if (!LITE) poly([FP(f, a0 + w * 0.22, b1), FP(f, a0 + w * 0.5, b1), FP(f, a0 + w * 0.12, b0), FP(f, a0, b0), FP(f, a0, b0 + hh * 0.6)], 'rgba(200,220,255,0.08)');
           var m = a0 + w * 0.48;
           poly([FP(f, m, b0), FP(f, m + 0.012, b0), FP(f, m + 0.012, b1), FP(f, m, b1)], '#39414f');
         }
@@ -458,7 +459,7 @@
       ctx.restore();
       /* everything that stands, back to front: buildings, the datacenter, trees, cars (parked and moving) */
       var list = ITEMS.slice();
-      CARS.forEach(function (c) {
+      if (!LITE || s > 6) CARS.forEach(function (c) { /* phones: moving cars only once they are big enough to see */
         var pos = ((c.base + c.dir * c.v * time) % ext + ext) % ext;
         var x = c.ax ? c.line : pos, y = c.ax ? pos : c.line;
         list.push({ t: 'car', x: x, y: y, ax: c.ax, dir: c.dir, col: c.col, key: x + y, dist: Math.hypot(x - CC.x, y - CC.y) });
@@ -575,7 +576,8 @@
           for (var su = 1; su < 14; su++) { var yy = R.rackTop + su * 0.14 * u, s1 = proj(cam, x, yy, za + zr * 0.06), s2 = proj(cam, x, yy, zb - zr * 0.06); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); }
           ctx.stroke();
           if (sc * u * 0.02 < 0.6) continue;
-          for (su = 0; su < 14; su++) for (var l = 0; l < 3; l++) {
+          /* phones: one status light per server instead of three (the aisle's lights were ~4,000 fills a frame) */
+          for (su = 0; su < 14; su++) for (var l = 0; l < (LITE ? 1 : 3); l++) {
             var seed = i * 131 + su * 7 + l + (side > 0 ? 5000 : 0);
             if (rnd(seed) < 0.35) continue;
             var on = Math.sin(time * (1.5 + rnd(seed + 1) * 6) + seed) > -0.3;
@@ -626,7 +628,8 @@
       for (var cl = 0; cl < 14; cl++) { var cp = P(0.75 + rnd(cl) * 2.5, 1.0 + rnd(cl + 30) * 0.7, -4.48); ctx.fillStyle = rnd(cl + 60) > 0.5 ? '#ffc53d' : '#9db8f5'; ctx.fillRect(cp[0], cp[1], 2, 2); }
       Q([[-7, 0, -4.5], [7, 0, -4.5], [7, 0, near], [-7, 0, near]], '#23272f');
       Q([[-7, 2.8, -4.5], [7, 2.8, -4.5], [7, 2.8, near], [-7, 2.8, near]], '#111419');
-      for (var lz = -3.5; lz < near; lz += 1.6) for (var lx = -2.4; lx <= 2.4; lx += 2.4)
+      /* the ceiling lights stop at 12 m: from the aisle "near" is far away, and this loop drew ~4,000 panels a frame */
+      for (var lz = -3.5; lz < Math.min(near, 12); lz += 1.6) for (var lx = -2.4; lx <= 2.4; lx += 2.4)
         if (lz + 0.6 < near) Q([[lx - 0.6, 2.79, lz], [lx + 0.6, 2.79, lz], [lx + 0.6, 2.79, lz + 0.6], [lx - 0.6, 2.79, lz + 0.6]], '#e9eefb');
       var mh = O.mh, my = 0.87;
       DESKS.forEach(function (row) {
@@ -744,6 +747,9 @@
 
     function drawServices(t, time, L) {
       if (L < 3.6) return;
+      /* from outside, the whole aisle, office and task manager were drawn every frame and clipped to one small
+         window: skip them until that window is big enough on screen to show them (the city draws its glow) */
+      if (L < LW + 0.3) { setCityView(L); var wq = windowQuad(); if (Math.abs(wq[1][0] - wq[0][0]) < (LITE ? 70 : 40)) return; }
       var cam = inside(L), ev = clamp((t - 0.5) / 0.28, 0, 1);
       var D = 1 - 0.88 * sm((cam.u - 0.5) / 0.4); /* the rest dims once we are going into the implant */
       var implantA = sm((ev - 0.12) / 0.08) * D, beacon = ev > 0.25, alert = implantA > 0.5;
@@ -953,8 +959,9 @@
       /* phones fire resize whenever the address bar slides in or out; the stage is 100svh, so the canvas size does not
          change then: skip the rebuild (it cleared the canvas and made the screen jump while scrolling) */
       if (!force && r.width === W && r.height === H) return;
-      /* phones: a lighter canvas (1.5x) so every scroll frame draws in time */
-      var dpr = Math.min(window.devicePixelRatio || 1, r.width < 700 ? 1.5 : 2);
+      /* phones: a lighter canvas (1.25x, about 2.5 times fewer pixels than 2x) and lighter details (LITE) */
+      LITE = r.width < 700;
+      var dpr = Math.min(window.devicePixelRatio || 1, LITE ? 1.25 : 2);
       W = r.width; H = r.height; CX = W / 2; CY = H / 2; M = Math.min(W, H * 1.3);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1009,7 +1016,16 @@
         ticks.forEach(function (t, k) { t.classList.toggle('on', k === st); });
       }
     }
-    function frame(now) { if (!running) return; render(now); requestAnimationFrame(frame); }
+    /* full frame rate while the page moves; when it rests, the small animations (cars, lights) draw at about 20 fps,
+       so a phone is not kept at full load while someone reads a caption */
+    var lastY = -1, still = 0, tick = 0;
+    function frame(now) {
+      if (!running) return;
+      var y = window.scrollY, settled = Math.abs(sp - progress()) < 0.00005;
+      if (y !== lastY || !settled) { still = 0; lastY = y; } else still++;
+      if (still < 20 || (tick++ % 3) === 0) render(now);
+      requestAnimationFrame(frame);
+    }
     function start() { if (running || !inView) return; running = true; requestAnimationFrame(frame); }
     size(true);
     render(performance.now());
