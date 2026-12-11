@@ -948,8 +948,13 @@
     }
 
     /* ---- loop */
-    function size() {
-      var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+    function size(force) {
+      var r = cv.getBoundingClientRect();
+      /* phones fire resize whenever the address bar slides in or out; the stage is 100svh, so the canvas size does not
+         change then: skip the rebuild (it cleared the canvas and made the screen jump while scrolling) */
+      if (!force && r.width === W && r.height === H) return;
+      /* phones: a lighter canvas (1.5x) so every scroll frame draws in time */
+      var dpr = Math.min(window.devicePixelRatio || 1, r.width < 700 ? 1.5 : 2);
       W = r.width; H = r.height; CX = W / 2; CY = H / 2; M = Math.min(W, H * 1.3);
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -967,8 +972,18 @@
       KEYS = [[0, 0], [0.2, 3], [0.24, 3.1], [0.33, LW], [0.46, LA], [0.6, LS], [0.78, LS + 0.05], [0.9, LI], [1, LI]];
     }
     function progress() {
-      var r = sec.getBoundingClientRect(), span = r.height - window.innerHeight;
+      /* measured against the sticky stage (100svh), not window.innerHeight, which changes with the phone's address bar */
+      var r = sec.getBoundingClientRect(), span = r.height - H;
       return clamp(-r.top / (span || 1), 0, 1);
+    }
+    /* the drawn position eases toward the scroll position, so wheel notches and touch flicks glide instead of jumping */
+    var sp = -1;
+    function smoothP() {
+      var p = progress();
+      if (reduce || sp < 0 || Math.abs(p - sp) > 0.25) { sp = p; return p; }
+      sp += (p - sp) * 0.16;
+      if (Math.abs(p - sp) < 0.00005) sp = p;
+      return sp;
     }
     function stepAt(p, L) {
       if (p < 0.04) return -1;
@@ -983,7 +998,7 @@
     }
     var cur = -2, running = false, inView = true, t0 = performance.now();
     function render(now) {
-      var p = progress(), time = reduce ? 0 : (now - t0) / 1000, t = local(p, 3), L = zoomL(t);
+      var p = smoothP(), time = reduce ? 0 : (now - t0) / 1000, t = local(p, 3), L = zoomL(t);
       ctx.clearRect(0, 0, W, H);
       drawWorld(p, time, L); drawCity(p, time, L); drawServices(t, time, L); drawImplant(t, time, L);
       if (hero) { var ha = 1 - clamp(p / 0.035, 0, 1); hero.style.opacity = ha; hero.style.visibility = ha <= 0 ? 'hidden' : 'visible'; }
@@ -996,7 +1011,7 @@
     }
     function frame(now) { if (!running) return; render(now); requestAnimationFrame(frame); }
     function start() { if (running || !inView) return; running = true; requestAnimationFrame(frame); }
-    size();
+    size(true);
     render(performance.now());
     window.addEventListener('resize', function () { size(); render(performance.now()); });
     if (reduce) {
