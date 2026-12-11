@@ -487,17 +487,23 @@
       ['dns.exe', 1908], ['sysupdate.exe', 4412, 1], ['spoolsv.exe', 1532], ['taskhostw.exe', 3876], ['explorer.exe', 5012]];
     var BAD = 7;
     var G = null; /* the task manager layout, in "inside" coordinates (1 unit = 1 screen px once we are inside) */
+    /* phones: the office PC is a normal landscape monitor, so its screen is not the phone's tall shape.
+       The screen is W wide and 0.66 W tall, its centre at viewCY(). Desktops: the screen is the viewport. */
+    function viewCY() { return W < 700 ? H - W * 0.33 : CY; }
     function layout() {
-      var phone = W < 700, gw = phone ? W * 0.92 : Math.min(W * 0.56, 900), rh = phone ? 22 : clamp(H * 0.026, 18, 26);
-      var ph = rh * (phone ? 10.2 : 6.5), hdr = rh * 3.4, gh = hdr + TASKS.length * rh + ph + rh * 0.6;
-      var gx0 = CX - gw / 2, gy0 = CY - gh / 2 - H * (phone ? 0.09 : 0.05), top = gy0 + hdr;
-      var pos = { implant: { x: gx0 + rh * 0.5, y: top + (BAD + 1) * rh + rh * 0.15, w: gw - rh, h: ph - rh * 0.3 } };
-      G = { phone: phone, gw: gw, gh: gh, rh: rh, ph: ph, gx0: gx0, gy0: gy0, top: top, pos: pos };
+      var small = W < 700, VW = small ? 1000 : W, VH = small ? 660 : H, vcx = small ? 500 : CX, vcy = small ? 330 : CY;
+      var gw = small ? VW * 0.94 : Math.min(W * 0.56, 900), rh = small ? VH / 22.6 : clamp(H * 0.026, 18, 26);
+      var ph = rh * 6.5, hdr = rh * 3.4, gh = hdr + TASKS.length * rh + ph + rh * 0.6;
+      var gx0 = vcx - gw / 2, gy0 = vcy - gh / 2 + (small ? rh * 0.5 : -H * 0.05), top = gy0 + hdr;
+      var pv = { x: gx0 + rh * 0.5, y: top + (BAD + 1) * rh + rh * 0.15, w: gw - rh, h: ph - rh * 0.3 };
+      var k = small ? W * 0.98 / VW : 1, oy = viewCY();
+      var real = small ? { x: CX + (pv.x - vcx) * k, y: oy + (pv.y - vcy) * k, w: pv.w * k, h: pv.h * k } : pv;
+      G = { phone: false, small: small, k: k, vcx: vcx, vcy: vcy, gw: gw, gh: gh, rh: rh, ph: ph, gx0: gx0, gy0: gy0, top: top, pv: pv, pos: { implant: real } };
     }
     function inside(L) {
       /* camera inside the server: scale S, looking at focus F (moves onto the implant at the end) */
       var S = Math.exp(L - LS), b = G.pos.implant, u = ease((L - LS - 0.05) / (LI - LS - 0.05));
-      return { S: S, fx: lerp(CX, b.x + b.w / 2, u), fy: lerp(CY, b.y + b.h / 2, u), u: u };
+      return { S: S, fx: lerp(CX, b.x + b.w / 2, u), fy: lerp(viewCY(), b.y + b.h / 2, u), u: u };
     }
 
     /* ---- behind the window: a datacenter aisle in true perspective. Rows of racks either side, raised floor,
@@ -600,7 +606,7 @@
 
     /* ---- the office behind the door: rows of desks with PCs and chairs. The PC we fly into is the
        viewport rect at depth 0 in office coordinates, so its screen becomes the dashboard. Sizes in metres. */
-    function officeDims() { var pxm = Math.min(W / 0.55, H / 0.31); return { pxm: pxm, du: 0.65 * W / pxm, floor: H + 0.87 * pxm, mh: H / pxm, hw: W / pxm / 2 }; } /* the PC screen has the window's own shape */
+    function officeDims() { var pxm = Math.min(W / 0.55, H / 0.31); return { pxm: pxm, du: 0.65 * W / pxm, floor: H + 0.87 * pxm, mh: (W < 700 ? W * 0.66 : H) / pxm, hw: W / pxm / 2 }; } /* the PC screen: the viewport on desktops, landscape on phones */
     var DESKS = [[-2.6, [-2.55, -0.85, 0.85, 2.55]], [0, [-3.4, -1.7, 0, 1.7, 3.4]], [2.4, [-2.2, 2.2]]];
     function drawOfficeBack(cam, time, alert) {
       var O = officeDims(), c = 1 / cam.S;
@@ -754,6 +760,7 @@
       ctx.globalAlpha = D;
       ctx.fillStyle = '#07080b'; ctx.fillRect(0, 0, W, H);
       ctx.translate(CX, CY); ctx.scale(cam.S, cam.S); ctx.translate(-cam.fx, -cam.fy);
+      if (G.small) { ctx.translate(CX, viewCY()); ctx.scale(G.k, G.k); ctx.translate(-G.vcx, -G.vcy); }
       /* a task manager: every task on the server, live. One should not be there: it turns red, its row opens,
          a scan runs over its code and calls it malicious. Then we go into it. */
       var g = G, rh = g.rh, fs = rh * 0.5, x0 = g.gx0, y0 = g.gy0, gw = g.gw, ph = g.ph, phone = g.phone;
@@ -802,7 +809,7 @@
         vals.forEach(function (v, j) { txt(v, x0 + gw * cols[j + 1][1], my, red ? '#ff8a8e' : '#9a9da6'); });
       });
       /* the opened task: details on one side, the scan of its code on the other */
-      var P = g.pos.implant;
+      var P = g.pv;
       if (ex > 0 && cam.u < 0.6) {
         ctx.save(); ctx.beginPath(); ctx.rect(P.x - 2, P.y - 2, P.w + 4, P.h * ex + 4); ctx.clip();
         rrect(P.x, P.y, P.w, P.h, 8); ctx.fillStyle = '#150a0d'; ctx.fill(); ctx.strokeStyle = 'rgba(255,90,95,0.7)'; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
@@ -889,7 +896,7 @@
       var b = G.pos.implant, S = cam.S;
       var tx = (b.x - cam.fx) * S + CX, ty = (b.y - cam.fy) * S + CY, tw = b.w * S, th = b.h * S;
       /* the tile keeps growing into a full panel: still the same object, just closer */
-      var k = sm((cam.u - 0.55) / 0.45), phone = G.phone;
+      var k = sm((cam.u - 0.55) / 0.45), phone = G.small;
       var R = phone ? [W * 0.04, H * 0.09, W * 0.92, H * 0.62] : [W * 0.36, H * 0.1, W * 0.58, H * 0.8];
       var x = lerp(tx, R[0], k), y = lerp(ty, R[1], k), w = lerp(tw, R[2], k), h = lerp(th, R[3], k);
       var ev = clamp((t - 0.88) / 0.12, 0, 1);
@@ -955,7 +962,8 @@
       LAS = LW + Math.log(8);
       LA = LAS + Math.log(1.1 * W / (0.18 * roomDims().pxm));
       LS = LA + Math.log(12);
-      LI = LS + Math.log(Math.min(0.9 * W / b.w, 0.8 * H / b.h));
+      /* at least a short zoom: on phones the panel is already nearly screen-wide, and a negative span made the implant show at the top */
+      LI = LS + Math.max(0.25, Math.log(Math.min(0.9 * W / b.w, 0.8 * H / b.h)));
       KEYS = [[0, 0], [0.2, 3], [0.24, 3.1], [0.33, LW], [0.46, LA], [0.6, LS], [0.78, LS + 0.05], [0.9, LI], [1, LI]];
     }
     function progress() {
