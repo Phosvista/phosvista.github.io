@@ -782,7 +782,7 @@
       ctx.save(); rrect(x0, y0, gw, g.gh, 10); ctx.clip();
       /* title bar */
       ctx.fillStyle = '#171a21'; ctx.fillRect(x0, y0, gw, rh * 1.3);
-      txt('Tasks  /  SRV-07', x0 + rh * 0.6, y0 + rh * 0.65, '#c9cbd2', 600);
+      txt('Tasks  /  WS-14', x0 + rh * 0.6, y0 + rh * 0.65, '#c9cbd2', 600);
       ctx.strokeStyle = '#8b8e98'; ctx.lineWidth = 1.2; var bx = x0 + gw - rh * 0.8, by = y0 + rh * 0.65, q = rh * 0.18;
       ctx.beginPath(); ctx.moveTo(bx - q, by - q); ctx.lineTo(bx + q, by + q); ctx.moveTo(bx + q, by - q); ctx.lineTo(bx - q, by + q); ctx.stroke();
       ctx.strokeRect(bx - rh * 1.1 - q, by - q, q * 2, q * 2);
