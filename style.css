@@ -159,6 +159,12 @@ h1, h2, p { margin: 0; }
 @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .shot { margin: clamp(36px, 5vw, 56px) 0 0; width: 100%; max-width: 1200px; }
 .shot a { display: block; cursor: zoom-in; border-radius: 12px; }
+/* the screenshot's pop-up */
+.viewer { width: min(96vw, 1200px); max-width: none; max-height: 94vh; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #0b0c0f; color: var(--text); cursor: zoom-out; overflow: auto; }
+.viewer::backdrop { background: rgba(0, 0, 0, .82); }
+.viewer img { display: block; width: 100%; height: auto; }
+@media (max-width: 700px) { .viewer img { width: 1000px; max-width: none; } } /* phones: readable size, swipe sideways to see the rest */
+.viewer-close { position: fixed; right: 4vw; top: 4vh; display: block; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: rgba(9, 10, 13, .9); color: var(--text); font: 600 14px/1 var(--font); cursor: pointer; }
 .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #0b0c0f; }
 .shot figcaption { margin-top: 12px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: clamp(28px, 4vw, 44px); }

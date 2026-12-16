@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="style.css">
 <script src="boot.js"></script>
 <script src="main.js" defer></script>
+<script src="viewer.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -85,9 +86,13 @@
     <h2 id="lg-title" class="big">Looking Glass</h2>
     <p class="sub">A CSIRT runs it on its own server for its own constituency. It replays the reports the team receives from the Shadowserver Foundation onto a threat map.</p>
     <figure class="shot">
-      <a href="img/lg-overview.webp" aria-label="Open the screenshot full size"><img src="img/lg-overview.webp" width="1600" height="552" loading="lazy" decoding="async" alt="The Looking Glass overview page: the publicly accessible and vulnerable services reports with their counts, and the two platforms. Made from dummy data."></a>
-      <figcaption class="mono">The overview page, made from dummy data. Tap or click it to open it full size.</figcaption>
+      <a href="img/lg-overview.webp" aria-label="Open the screenshot full size"><img src="img/lg-overview.webp" width="1056" height="552" loading="lazy" decoding="async" alt="The Looking Glass overview page: the publicly accessible and vulnerable services reports with their counts, and the two platforms. Made from dummy data."></a>
+      <figcaption class="mono">The overview page, made from dummy data. Tap or click it to see it larger.</figcaption>
     </figure>
+    <dialog id="shot-view" class="viewer" aria-label="The overview page, full size">
+      <img alt="The Looking Glass overview page, full size. Made from dummy data." width="1056" height="552">
+      <button type="button" class="viewer-close">Close</button>
+    </dialog>
     <div class="links">
       <a class="go" href="https://p-l-g.org" rel="noopener">Check it out <span aria-hidden="true">&#8599;</span></a>
     </div>
