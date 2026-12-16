@@ -65,6 +65,7 @@ h1, h2, p { margin: 0; }
 .giant { font: 800 clamp(64px, 16vw, 240px)/.86 var(--font); letter-spacing: -.065em; color: #fff; }
 .giant .letters { display: block; }
 .giant .letters span { display: inline-block; }
+.v { color: var(--light); } /* the V of PhosVista: the light (phos) on the view (vista) */
 .giant .community { display: block; margin-top: clamp(6px, 1.2vw, 18px); font: 600 clamp(22px, 4.2vw, 62px)/1 var(--font); letter-spacing: -.02em; color: var(--text); }
 .js .story-hero .giant .letters span { opacity: 0; transform: translateY(.35em) rotate(6deg); animation: rise .9s cubic-bezier(.2, .8, .2, 1) forwards; }
 .story-hero .giant .letters span:nth-child(2) { animation-delay: .05s; } .story-hero .giant .letters span:nth-child(3) { animation-delay: .1s; }
@@ -151,15 +152,13 @@ h1, h2, p { margin: 0; }
 .lg { display: grid; justify-items: start; }
 /* a one-time sweep of light over the title when the block is revealed */
 @media screen and (prefers-reduced-motion: no-preference) {
-  .js:not(.paused) .lg.in .big { padding-bottom: .08em; color: transparent;
+  .js:not(.paused) .lg.in .big { padding: 0 .12em .2em 0; margin: 16px -.12em -.2em 0; color: transparent; /* room for the g's tail and the last letter, which the text clip would cut */
     background: linear-gradient(100deg, var(--text) 42%, #fff3cf 48%, var(--light) 50%, #fff3cf 52%, var(--text) 58%) 100% 0 / 300% 100% no-repeat;
     -webkit-background-clip: text; background-clip: text; animation: sweep 1.8s cubic-bezier(.4, 0, .2, 1) .35s 1 both; }
 }
 @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
-.facts { list-style: none; margin: clamp(24px, 3vw, 36px) 0 0; padding: 0; display: grid; gap: 10px; max-width: 720px; }
-.facts li { position: relative; padding-left: 22px; font-size: clamp(17px, 1.4vw, 20px); color: var(--text-2); }
-.facts li::before { content: ""; position: absolute; left: 0; top: .6em; width: 8px; height: 8px; border-radius: 50%; background: var(--light); }
 .shot { margin: clamp(36px, 5vw, 56px) 0 0; width: 100%; max-width: 1200px; }
+.shot a { display: block; cursor: zoom-in; border-radius: 12px; }
 .shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #0b0c0f; }
 .shot figcaption { margin-top: 12px; }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: clamp(28px, 4vw, 44px); }
@@ -208,7 +207,7 @@ h1, h2, p { margin: 0; }
   .stage, .nf { background-image: none; }
   .story-hero { min-height: 0; padding: 48px var(--pad); opacity: 1 !important; visibility: visible !important; }
   .giant, .giant .community, .step h2 { color: #111; }
-  .mono, .step p, .sub, .facts li, .foot, .lede { color: #333; }
+  .mono, .step p, .sub, .foot, .lede { color: #333; }
   .big, .soft { background: none !important; color: #111 !important; }
   .reveal, .js .reveal:not(.in) { opacity: 1 !important; transform: none !important; }
   .step { break-inside: avoid; }

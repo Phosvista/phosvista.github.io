@@ -574,7 +574,7 @@
       quadZ(cam, D0.g0, R.floor, D0.g1 + 0.5 * u, R.floor, 0, Math.min(zn, 1.6 * R.zu), 'rgba(255,214,150,0.1)');
       /* the rows: end panels facing us, then rack after rack down both sides */
       [[R.xl, -1], [R.xr, 1]].forEach(function (row) {
-        var x = row[0], side = row[1], xo = x + side * 1.2 * u;
+        var x = row[0], side = row[1], xo = x + side * 1.2 * u, tag = null;
         quadZ(cam, xo, R.rackTop, x, R.rackTop, RZ0, RZ0, null);
         var e0 = proj(cam, Math.min(x, xo), R.rackTop, RZ0), e1 = proj(cam, Math.max(x, xo), R.floor, RZ0);
         ctx.fillStyle = '#161b26'; ctx.fillRect(e0[0], e0[1], e1[0] - e0[0], e1[1] - e0[1]);
@@ -601,16 +601,17 @@
             ctx.fillStyle = red ? '#ff5a5f' : rnd(seed + 2) > 0.85 ? '#ffc53d' : rnd(seed + 3) > 0.5 ? '#8fd6ff' : '#e8f0ff';
             ctx.fillRect(lp[0] - sz / 2, lp[1] - sz / 2, sz, sz);
           }
-          if (srv07) {
-            var tp = proj(cam, x, R.rackTop - 0.08 * u, za + zr * 0.1);
-            ctx.fillStyle = red ? '#ff8a8e' : '#a1a1aa'; ctx.font = '600 ' + Math.max(8, sc * u * 0.07) + 'px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
-            ctx.fillText('SRV-07', tp[0], tp[1]);
-          }
+          if (srv07) tag = [proj(cam, x, R.rackTop - 0.08 * u, za + zr * (W < 700 ? 0.6 : 0.1)), red, sc]; /* phones: further along the rack, so the label is on screen and above the caption */
         }
         /* the row's top: on a narrow screen the camera starts above the racks and looks down on them, so the tops show */
         if (cam.fy < R.rackTop) quadZ(cam, x, R.rackTop, xo, R.rackTop, RZ0, zn, '#151a24', '#283041');
         /* cable tray above the row */
         quadZ(cam, x - side * 0.1 * u, R.tray, x + side * 0.25 * u, R.tray, 0, zn, '#16171a', 'rgba(255,214,140,0.12)');
+        /* the SRV-07 label last, so the row's top and the cable tray never cover it */
+        if (tag) {
+          ctx.fillStyle = tag[1] ? '#ff8a8e' : '#a1a1aa'; ctx.font = '600 ' + Math.max(W < 700 ? 11 : 8, tag[2] * u * 0.07) + 'px ' + MONO; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+          ctx.fillText('SRV-07', Math.min(Math.max(tag[0][0], 8), W - ctx.measureText('SRV-07').width - 8), tag[0][1]);
+        }
       });
       /* clip what follows (the office) to the gap of the door */
       ctx.beginPath(); ctx.rect(g0p[0], g0p[1], g1p[0] - g0p[0], g1p[1] - g0p[1]);
