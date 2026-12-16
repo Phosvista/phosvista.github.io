@@ -1,12 +1,13 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>PhosVista Community: an enlightened perspective</title>
 <meta name="description" content="PhosVista Community: an enlightened perspective on cyber threats, from the whole planet down to a single processor. Home of the Looking Glass Project.">
+<link rel="canonical" href="https://phosvista.org/">
 <meta property="og:title" content="PhosVista Community">
 <meta property="og:description" content="An enlightened perspective. Home of the Looking Glass Project.">
 <meta property="og:type" content="website">
@@ -21,6 +22,7 @@
 <meta name="theme-color" content="#050506">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="me" href="https://infosec.exchange/@phosvista">
+<link rel="alternate" type="application/atom+xml" title="PhosVista news" href="https://phosvista.org/feed.xml">
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="boot.js"></script>
@@ -34,13 +36,16 @@
   <nav aria-label="Main">
     <a href="#story">Perspective</a>
     <a href="https://p-l-g.org" rel="noopener">Looking Glass <span aria-hidden="true">&#8599;</span></a>
+    <button class="motion" type="button" aria-pressed="false" aria-label="Pause motion"><span class="ico" aria-hidden="true"></span><span class="lbl">Pause motion</span></button>
   </nav>
 </header>
 
 <main id="main">
   <section class="story" id="story" aria-label="From the planet to the processor">
     <div class="stage">
+      <div class="torch" aria-hidden="true"></div>
       <canvas id="story-canvas" aria-hidden="true"></canvas>
+      <div class="progress" aria-hidden="true"></div>
 
       <div class="story-hero">
         <p class="mono">Phos: light. Vista: view.</p>
@@ -50,42 +55,63 @@
       </div>
 
       <ol class="steps">
-        <li class="step"><span class="mono num">01 / 08</span><h2>The world.</h2><p>Threats cross every border, all day, every day.</p></li>
-        <li class="step"><span class="mono num">02 / 08</span><h2>Lay it flat.</h2><p>Laid out flat, the world starts to show its patterns.</p></li>
-        <li class="step"><span class="mono num">03 / 08</span><h2>Take it apart.</h2><p>Every region and every network, one piece at a time.</p></li>
-        <li class="step"><span class="mono num">04 / 08</span><h2>Zoom in.</h2><p>Closer and closer, to one place.</p></li>
-        <li class="step"><span class="mono num">05 / 08</span><h2>One datacenter.</h2><p>In a busy city, one building full of servers, and one team that needs to know.</p></li>
-        <li class="step"><span class="mono num">06 / 08</span><h2>Down the aisle.</h2><p>Past the racks, through a door left ajar, to the desk where one workstation lists every task running on it, live.</p></li>
-        <li class="step"><span class="mono num">07 / 08</span><h2>Compromised.</h2><p>One task should not be there. Open it, scan it: the code inside is malicious.</p></li>
-        <li class="step"><span class="mono num">08 / 08</span><h2>Into the implant.</h2><p>Where it hides, how it stays, what it does. Light brings it into view. That is an enlightened perspective.</p></li>
+        <li class="step" id="s1" tabindex="-1"><span class="mono num">01 / 09</span><h2>The world.</h2><p>Threats cross every border, all day, every day.</p><a class="next" href="#s2" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s2" tabindex="-1"><span class="mono num">02 / 09</span><h2>Lay it flat.</h2><p>Laid out flat, the world starts to show its patterns.</p><a class="next" href="#s3" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s3" tabindex="-1"><span class="mono num">03 / 09</span><h2>Take it apart.</h2><p>Every region and every network, one piece at a time.</p><a class="next" href="#s4" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s4" tabindex="-1"><span class="mono num">04 / 09</span><h2>Zoom in.</h2><p>Closer and closer, to one place.</p><a class="next" href="#s5" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s5" tabindex="-1"><span class="mono num">05 / 09</span><h2>One datacenter.</h2><p>In a busy city, one building full of servers, and one team that needs to know.</p><a class="next" href="#s6" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s6" tabindex="-1"><span class="mono num">06 / 09</span><h2>Down the aisle.</h2><p>Past the racks, through a door left ajar, to the desk where one workstation lists every task running on it, live.</p><a class="next" href="#s7" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s7" tabindex="-1"><span class="mono num">07 / 09</span><h2>Compromised.</h2><p>One task should not be there. Open it, scan it: the code inside is malicious.</p><a class="next" href="#s8" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s8" tabindex="-1"><span class="mono num">08 / 09</span><h2>Into the implant.</h2><p>Where it hides, how it stays, what it does. Light brings it into view. That is an enlightened perspective.</p><p class="mono attck">MITRE ATT&amp;CK: T1036 Masquerading &middot; T1547.001 Registry Run Keys / Startup Folder &middot; T1053.005 Scheduled Task &middot; T1071.001 Web Protocols &middot; T1055 Process Injection</p><a class="next" href="#s9" aria-label="Next chapter">Next <span aria-hidden="true">&#8595;</span></a></li>
+        <li class="step" id="s9" tabindex="-1"><span class="mono num">09 / 09</span><h2>The whole map.</h2><p>One team saw one implant. Looking Glass shows each team its own constituency on the map, every day.</p><a class="next" href="#looking-glass" aria-label="Next: Looking Glass">Next <span aria-hidden="true">&#8595;</span></a></li>
       </ol>
 
-      <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <nav class="rail" aria-label="Chapters">
+        <a href="#s1" data-t="The world" aria-label="Chapter 1: The world"></a>
+        <a href="#s2" data-t="Lay it flat" aria-label="Chapter 2: Lay it flat"></a>
+        <a href="#s3" data-t="Take it apart" aria-label="Chapter 3: Take it apart"></a>
+        <a href="#s4" data-t="Zoom in" aria-label="Chapter 4: Zoom in"></a>
+        <a href="#s5" data-t="One datacenter" aria-label="Chapter 5: One datacenter"></a>
+        <a href="#s6" data-t="Down the aisle" aria-label="Chapter 6: Down the aisle"></a>
+        <a href="#s7" data-t="Compromised" aria-label="Chapter 7: Compromised"></a>
+        <a href="#s8" data-t="Into the implant" aria-label="Chapter 8: Into the implant"></a>
+        <a href="#s9" data-t="The whole map" aria-label="Chapter 9: The whole map"></a>
+      </nav>
     </div>
   </section>
 
-  <section class="block lg" id="looking-glass" aria-labelledby="lg-title">
+  <section class="block lg reveal" id="looking-glass" aria-labelledby="lg-title">
     <p class="mono">The first project</p>
     <h2 id="lg-title" class="big">Looking Glass</h2>
-    <a class="go" href="https://p-l-g.org" rel="noopener">Check it out <span aria-hidden="true">&#8599;</span></a>
+    <ul class="facts">
+      <li>Free and open source, under the GNU AGPL-3.0.</li>
+      <li>Self-hosted by a CSIRT for its own constituency.</li>
+      <li>Replays the reports a team receives from the Shadowserver Foundation onto a threat map.</li>
+    </ul>
+    <figure class="shot">
+      <img src="img/lg-overview.webp" width="1600" height="552" loading="lazy" decoding="async" alt="The Looking Glass overview page: the publicly accessible and vulnerable services reports with their counts, and the two platforms. Made from dummy data.">
+      <figcaption class="mono">The overview page, made from dummy data.</figcaption>
+    </figure>
+    <div class="links">
+      <a class="go" href="https://p-l-g.org" rel="noopener">Check it out <span aria-hidden="true">&#8599;</span></a>
+      <a class="go2" href="https://docs.p-l-g.org/" rel="noopener">Read the docs <span aria-hidden="true">&#8599;</span></a>
+    </div>
   </section>
 
-  <section class="block" id="ecosystem" aria-labelledby="eco-title">
-    <p class="mono">The ecosystem being planned</p>
-    <h2 id="eco-title" class="big">One family of open tools.</h2>
-    <p class="sub">Looking Glass is the first piece. Others are planned to grow around it. They are ideas being worked on, with no dates yet.</p>
-  </section>
-
-  <section class="block soon" aria-labelledby="soon-title">
-    <p class="mono">What is next</p>
-    <h2 id="soon-title" class="soft">More tools are on the way.</h2>
-    <p class="sub">PhosVista is just getting started. New open tools for the people who defend networks will appear here.</p>
+  <section class="block soon reveal" id="follow" aria-labelledby="follow-title">
+    <p class="mono">Follow along</p>
+    <h2 id="follow-title" class="soft">More open tools are planned.</h2>
+    <p class="sub">Looking Glass is the first piece. Others are ideas being worked on, with no dates yet. News appears on Mastodon and in the feed.</p>
+    <div class="links">
+      <a class="go" rel="me noopener" href="https://infosec.exchange/@phosvista">Mastodon <span aria-hidden="true">&#8599;</span></a>
+      <a class="go2" href="feed.xml" type="application/atom+xml">Atom feed</a>
+    </div>
   </section>
 </main>
 
 <footer class="foot">
   <span class="word">PhosVista Community</span>
-  <span>Looking Glass is free software under the GNU AGPL. <a href="https://p-l-g.org" rel="noopener">p-l-g.org</a> &middot; <a rel="me" href="https://infosec.exchange/@phosvista">Mastodon</a></span>
+  <span>Looking Glass is free software under the GNU AGPL. <a href="https://p-l-g.org" rel="noopener">p-l-g.org</a> &middot; <a rel="me" href="https://infosec.exchange/@phosvista">Mastodon</a> &middot; <a href="feed.xml" type="application/atom+xml">Feed</a></span>
 </footer>
 </body>
 </html>

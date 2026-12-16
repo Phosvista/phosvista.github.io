@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+  <title>PhosVista Community</title>
+  <subtitle>News from PhosVista Community, home of the Looking Glass Project.</subtitle>
+  <id>https://phosvista.org/</id>
+  <link rel="self" type="application/atom+xml" href="https://phosvista.org/feed.xml"/>
+  <link rel="alternate" type="text/html" href="https://phosvista.org/"/>
+  <updated>2026-12-16T12:00:00Z</updated>
+  <author><name>PhosVista Community</name><uri>https://phosvista.org/</uri></author>
+  <icon>https://phosvista.org/favicon.svg</icon>
+
+  <entry>
+    <title>A news feed for PhosVista</title>
+    <id>tag:phosvista.org,2026-12-16:feed-started</id>
+    <link rel="alternate" type="text/html" href="https://phosvista.org/#follow"/>
+    <updated>2026-12-16T12:00:00Z</updated>
+    <summary>The PhosVista site now has this Atom feed. News about Looking Glass and the open tools planned around it appears here and on Mastodon.</summary>
+  </entry>
+
+  <entry>
+    <title>Looking Glass v2026.12.11.2</title>
+    <id>tag:phosvista.org,2026-12-11:looking-glass-v2026.12.11.2</id>
+    <link rel="alternate" type="text/html" href="https://github.com/anonghosty/looking-glass/releases/tag/v2026.12.11.2"/>
+    <updated>2026-12-16T16:24:10Z</updated>
+    <summary>Looking Glass v2026.12.11.2 is released. The release notes and files are on GitHub.</summary>
+  </entry>
+</feed>

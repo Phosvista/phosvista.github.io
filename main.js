@@ -1,9 +1,12 @@
 /* PhosVista: one scroll story, drawn here with no libraries.
-   Globe, flat map, the map taken apart, then ONE continuous camera zoom: the map, a city, one building,
-   the server rack behind its window, one server, and inside it the running services, where an implant hides. */
+   Globe, flat map, the map taken apart, then ONE continuous camera zoom: one dot of the map, a city, the datacenter,
+   in through one window, down the aisle, through a door to the office, onto one PC's task list, into the implant.
+   Then the camera pulls back out to the globe, where beacons light up across the map.
+   The scroll story runs only on screens without reduced motion (the same test as style.css); otherwise the page is a
+   calm chapter list and the canvas draws one still frame behind the hero. */
 (function () {
   'use strict';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reduce = !window.matchMedia('screen and (prefers-reduced-motion: no-preference)').matches;
 
   var reveals = document.querySelectorAll('.reveal');
   if ('IntersectionObserver' in window && !reduce) {
@@ -19,12 +22,16 @@
     var sec = document.getElementById('story'), cv = document.getElementById('story-canvas');
     if (!sec || !cv || !cv.getContext) return;
     var ctx = cv.getContext('2d');
-    var steps = [].slice.call(sec.querySelectorAll('.step')), ticks = [].slice.call(sec.querySelectorAll('.rail i'));
-    var hero = sec.querySelector('.story-hero');
+    var steps = [].slice.call(sec.querySelectorAll('.step')), ticks = [].slice.call(sec.querySelectorAll('.rail a'));
+    var nexts = steps.map(function (s) { return s.querySelector('.next'); });
+    var hero = sec.querySelector('.story-hero'), stage = cv.parentNode, calm = reduce;
     var W = 0, H = 0, CX = 0, CY = 0, M = 0, LITE = false;
     var D2R = Math.PI / 180;
-    /* stages: globe, flat, apart, the zoom, inside the server */
-    var E = [0, 0.1, 0.2, 0.28, 1];
+    /* stages: globe, flat, apart, the zoom (all the way into the implant), the pull back out to the globe.
+       Q: the share of the scroll before the pull back (style.css makes the section longer by the same share, so the
+       first eight chapters scroll exactly as far as before). HERO: where the hero has faded out. */
+    var Q = 0.92, HERO = 0.035 * Q;
+    var E = [0, 0.1 * Q, 0.2 * Q, 0.28 * Q, Q, 1];
     var LC = 32.6, LT = 0.3; /* the place the camera zooms into: East Africa */
     var MONO = '"Geist Mono", ui-monospace, monospace';
 
@@ -87,10 +94,14 @@
     /* the one dot the story zooms into: the land dot nearest the pin */
     var TI = 0;
     (function () { var bd = 1e9; DOTS.forEach(function (q, i) { var d = (q.lon - LC) * (q.lon - LC) + (q.lat - LT) * (q.lat - LT); if (d < bd) { bd = d; TI = i; } }); })();
-    function drawWorld(p, time, L) {
+    /* back: only for the last chapter, the pull back out (0..1). Then p is the globe facing the zoom place, L the
+       camera pulling back, and beacons light up across the map one by one. */
+    function drawWorld(p, time, L, back) {
+      var out = back !== undefined;
       var e0 = ease(local(p, 0)), e1 = ease(local(p, 1)), e2 = ease(local(p, 2));
-      var fade = 1 - sm((L - 1.9) / 0.9);
+      var fade = out ? 1 : 1 - sm((L - 1.9) / 0.9);
       if (fade <= 0) return;
+      var pingK = out ? sm((back - 0.35) / 0.5) : 0, pings = [];
       var R = M * 0.34, Mw = Math.min(W * 0.92, H * 1.5), Mh = Mw / 2;
       var lam = LC - (1 - e0) * (140 + time * 6), phi0 = (1 - e0) * 18 * D2R;
       var cp = Math.cos(phi0), sp = Math.sin(phi0);
@@ -98,7 +109,7 @@
       /* the pin, where it sits once the map is apart */
       var pinx = CX + (-0.5 * 30 / 180) * gap * 2.2 * e2, piny = CY - LT / 90 * Mh / 2;
       var Z = Math.exp(L), fling = ease(L / 1.4), pan = ease(L / 1.2);
-      var heroDim = p < 0.03 ? 0.55 + 0.45 * (p / 0.03) : 1;
+      var heroDim = out ? sm((back - 0.1) / 0.35) : p < 0.03 * Q ? 0.55 + 0.45 * (p / (0.03 * Q)) : 1;
       var dot = Math.max(1.4, M / 420) * (1 + Math.min(L, 2.4) * 1.1);
       for (var i = 0; i < DOTS.length; i++) {
         var q = DOTS[i], la = q.lat * D2R;
@@ -116,38 +127,42 @@
         x = pinx + (x - pinx) * Z + (CX - pinx) * pan;
         y = piny + (y - piny) * Z + (CY - piny) * pan;
         /* one dot blinks; the rest of the map goes, the dot stays blinking alone, and the camera zooms into it */
-        var tgt = i === TI && p > E[2], ds = dot;
+        var tgt = !out && i === TI && p > E[2], ds = dot;
         if (tgt) { var k2 = sm(L / 0.5); x = lerp(x, pinx + (CX - pinx) * pan, k2); y = lerp(y, piny + (CY - piny) * pan, k2); a = 1;
           a *= 1 - sm((L - 1.0) / 0.6); }
-        else a *= 1 - sm(L / 0.3); /* the rest of the map goes first, leaving the one dot */
+        else if (!out) a *= 1 - sm(L / 0.3); /* the rest of the map goes first, leaving the one dot */
         if (a < 0.02 || x < -40 || x > W + 40 || y < -40 || y > H + 40) continue;
+        var ping = out && vis > 0.15 && rnd(i * 7 + 3) < 0.07 * pingK;
         ctx.globalAlpha = a * (tgt ? 1 : fade) * heroDim;
-        ctx.fillStyle = tgt ? '#ffc53d' : (q.h > 0.94 ? '#c9a8f5' : '#9db8f5');
+        ctx.fillStyle = tgt || ping ? '#ffc53d' : (q.h > 0.94 ? '#c9a8f5' : '#9db8f5');
         ctx.fillRect(x - ds / 2, y - ds / 2, ds, ds);
+        if (ping) pings.push(x, y, rnd(i * 13 + 1));
         if (tgt) { /* the dot beacons: rings go out from it and fade, like a signal */
           var ba = (1 - sm((L - 0.8) / 0.4)) * heroDim; ctx.lineWidth = 1.5;
           for (var bk = 0; bk < 2; bk++) { var ph2 = ((time / 1.4) + bk * 0.5) % 1;
             ctx.globalAlpha = ba * (1 - ph2) * 0.9; ctx.strokeStyle = "#ffc53d";
             ctx.beginPath(); ctx.arc(x, y, ds * (0.8 + ph2 * 5), 0, 6.283); ctx.stroke(); } }
       }
+      /* the beacons of the last chapter: rings go out from each lit dot, each on its own beat */
+      if (pings.length) {
+        ctx.strokeStyle = '#ffc53d'; ctx.lineWidth = 1.2;
+        for (var pi = 0; pi < pings.length; pi += 3) {
+          var ph3 = (time / 2.2 + pings[pi + 2] * 7) % 1;
+          ctx.globalAlpha = heroDim * (1 - ph3) * 0.8;
+          ctx.beginPath(); ctx.arc(pings[pi], pings[pi + 1], dot * (0.8 + ph3 * 6), 0, 6.283); ctx.stroke();
+        }
+      }
       ctx.globalAlpha = 1;
       var ring = (1 - e1) * fade * heroDim;
       if (ring > 0.01) {
+        /* pulling back, the globe's ring scales with the camera like its dots */
+        var rx = out ? pinx + (CX - pinx) * (Z + pan) : CX, ry = out ? piny + (CY - piny) * (Z + pan) : CY, rR = out ? R * Z : R;
         ctx.globalAlpha = ring;
-        var g = ctx.createRadialGradient(CX - R * 0.6, CY - R * 0.7, 0, CX - R * 0.6, CY - R * 0.7, R * 1.2);
+        var g = ctx.createRadialGradient(rx - rR * 0.6, ry - rR * 0.7, 0, rx - rR * 0.6, ry - rR * 0.7, rR * 1.2);
         g.addColorStop(0, 'rgba(255,197,61,0.22)'); g.addColorStop(1, 'rgba(255,197,61,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(CX, CY, R * 1.6, 0, 6.283); ctx.fill();
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(rx, ry, rR * 1.6, 0, 6.283); ctx.fill();
         ctx.strokeStyle = 'rgba(157,184,245,0.35)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(CX, CY, R, 0, 6.283); ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-      if (false) { /* no pin: the one dot itself blinks, alone, and the city grows out of it */
-        var px = pinx + (CX - pinx) * pan, py = piny + (CY - piny) * pan;
-        var pa = sm((e2 - 0.6) / 0.4) * sm((L - 0.3) / 0.25) * (1 - sm((L - 1.2) / 0.6)), pulse = (time % 1.6) / 1.6;
-        ctx.globalAlpha = pa;
-        ctx.strokeStyle = 'rgba(255,197,61,' + (1 - pulse) + ')'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(px, py, 8 + pulse * 30, 0, 6.283); ctx.stroke();
-        ctx.fillStyle = '#ffc53d'; ctx.beginPath(); ctx.arc(px, py, 5, 0, 6.283); ctx.fill();
+        ctx.beginPath(); ctx.arc(rx, ry, rR, 0, 6.283); ctx.stroke();
         ctx.globalAlpha = 1;
       }
     }
@@ -308,7 +323,7 @@
       poly([iso(x + 0.06, fy, 0.03), iso(x + w - 0.06, fy, 0.03), iso(x + w - 0.06, fy, h * 0.6), iso(x + 0.06, fy, h * 0.6)], 'rgba(255,214,150,0.75)');
       poly([iso(x, fy, h * 0.62), iso(x + w, fy, h * 0.62), iso(x + w, fy + 0.18, h * 0.48), iso(x, fy + 0.18, h * 0.48)], b.col);
       var sg = 0.75 + 0.25 * Math.sin(time * 2 + x);
-      ctx.globalAlpha *= 1; box(x + w * 0.25, y + d * 0.6, h, w * 0.5, 0.06, 0.16, b.col, null);
+      box(x + w * 0.25, y + d * 0.6, h, w * 0.5, 0.06, 0.16, b.col, null);
       var sp = iso(x + w / 2, y + d * 0.63, h + 0.08);
       ctx.fillStyle = 'rgba(255,240,200,' + (0.5 * sg) + ')'; ctx.fillRect(sp[0] - w * s * 0.18, sp[1] - s * 0.03, w * s * 0.36, s * 0.06);
     }
@@ -538,7 +553,7 @@
       quadZ(cam, R.xl - 1.5 * u, R.floor, R.xr + 1.5 * u, R.floor, 0, zn, fg);
       quadZ(cam, W / 2 - 0.25 * u, R.floor, W / 2 + 0.25 * u, R.floor, 0, zn, 'rgba(220,230,255,0.06)');
       ctx.strokeStyle = 'rgba(10,12,18,0.55)'; ctx.lineWidth = 1; ctx.beginPath();
-      for (var k = -3; k <= 3; k++) { var tx = W / 2 + (k + 0.5) * 0.6 * u * (k < 0 ? 1 : 1), p1 = proj(cam, tx, R.floor, 0), p2 = proj(cam, tx, R.floor, zn); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); }
+      for (var k = -3; k <= 3; k++) { var tx = W / 2 + (k + 0.5) * 0.6 * u, p1 = proj(cam, tx, R.floor, 0), p2 = proj(cam, tx, R.floor, zn); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); }
       for (var z = 0; z < zn; z += zr) { var q1 = proj(cam, R.xl, R.floor, z), q2 = proj(cam, R.xr, R.floor, z); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); }
       ctx.stroke();
       /* ceiling light strips over the aisle, with their glow */
@@ -592,6 +607,8 @@
             ctx.fillText('SRV-07', tp[0], tp[1]);
           }
         }
+        /* the row's top: on a narrow screen the camera starts above the racks and looks down on them, so the tops show */
+        if (cam.fy < R.rackTop) quadZ(cam, x, R.rackTop, xo, R.rackTop, RZ0, zn, '#151a24', '#283041');
         /* cable tray above the row */
         quadZ(cam, x - side * 0.1 * u, R.tray, x + side * 0.25 * u, R.tray, 0, zn, '#16171a', 'rgba(255,214,140,0.12)');
       });
@@ -875,17 +892,19 @@
     }
 
     /* ---- inside the implant: where it hides, how it stays, what it does, its code. Then light finds it. */
+    /* rows: kind, key, value, marked by the light, MITRE ATT&CK Enterprise technique (only where the row shows it;
+       the credential read is not mapped: the panel does not show how the credentials are read) */
     var CODE = [
       ['h', 'sysupdate.exe', 'PID 4412  /  MALICIOUS'],
       ['s', 'WHERE IT HIDES'],
       ['l', 'path', 'C:\\ProgramData\\Update\\sysupdate.exe'],
-      ['l', 'name', 'made to look like a system update'],
+      ['l', 'name', 'made to look like a system update', 0, 'T1036'],
       ['s', 'HOW IT STAYS'],
-      ['l', 'run key', 'HKLM\\...\\Run\\SysUpdate', 1],
-      ['l', 'task', 'scheduled task SysUpdate, at logon', 1],
+      ['l', 'run key', 'HKLM\\...\\Run\\SysUpdate', 1, 'T1547.001'],
+      ['l', 'task', 'scheduled task SysUpdate, at logon', 1, 'T1053.005'],
       ['s', 'WHAT IT DOES'],
-      ['l', 'beacon', 'every 60 s  ->  unknown host :443', 1],
-      ['l', 'inject', '->  w3wp.exe, lsass.exe', 1],
+      ['l', 'beacon', 'every 60 s  ->  unknown host :443', 1, 'T1071.001'],
+      ['l', 'inject', '->  w3wp.exe, lsass.exe', 1, 'T1055'],
       ['l', 'read', '->  SQL Server credentials', 1],
       ['s', 'ITS CODE, DECODED'],
       ['x'], ['x'], ['x'], ['x']
@@ -930,6 +949,14 @@
           ctx.font = '500 ' + fs + 'px ' + MONO;
           ctx.fillStyle = lit && c[3] ? '#ffc53d' : '#a1a1aa'; ctx.fillText(c[1], px, ly);
           ctx.fillStyle = lit && c[3] ? '#ffe6a3' : '#ededef'; ctx.fillText(c[2].slice(0, chars), px + keyW, ly);
+          if (c[4] && show > 0.9) { /* the ATT&CK technique, at the right; left out if the row is too narrow for it */
+            var vw2 = ctx.measureText(c[2]).width, idx2 = x + w - Math.max(14, w * 0.04);
+            ctx.font = '600 ' + fs * 0.78 + 'px ' + MONO;
+            if (px + keyW + vw2 + fs < idx2 - ctx.measureText(c[4]).width) {
+              ctx.fillStyle = lit && c[3] ? '#ffc53d' : 'rgba(255,197,61,0.6)'; ctx.textAlign = 'right';
+              ctx.fillText(c[4], idx2, ly + fs * 0.12); ctx.textAlign = 'left';
+            }
+          }
         } else {
           ctx.font = '500 ' + fs * 0.9 + 'px ' + MONO; ctx.fillStyle = 'rgba(255,138,142,0.75)';
           ctx.fillText(hexRow(i, time), px, ly);
@@ -987,57 +1014,128 @@
     var sp = -1;
     function smoothP() {
       var p = progress();
-      if (reduce || sp < 0 || Math.abs(p - sp) > 0.25) { sp = p; return p; }
+      if (sp < 0 || Math.abs(p - sp) > 0.25) { sp = p; return p; }
       sp += (p - sp) * 0.16;
       if (Math.abs(p - sp) < 0.00005) sp = p;
       return sp;
     }
+    /* which chapter shows at p: -1 the hero, 0..8 the chapters */
     function stepAt(p, L) {
-      if (p < 0.04) return -1;
+      if (p < 0.04 * Q) return -1;
       if (p < E[1]) return 0;
       if (p < E[2]) return 1;
       if (p < E[3]) return 2;
+      if (p >= E[4] && local(p, 4) >= 0.25) return 8;
       var t = local(p, 3);
       if (t < 0.31) return L < 2.2 ? 3 : 4;
       if (t < 0.53) return 5;
       if (t < 0.8) return 6;
       return 7;
     }
-    var cur = -2, running = false, inView = true, t0 = performance.now();
+    /* the inverse: the p a chapter link scrolls to. The middle of the chapter's range; the implant at its end (the
+       light has found it there), the pull back near its end (the map is out, the beacons lit) */
+    function pAt(i) {
+      var a = -1, b = -1;
+      for (var n = 0; n <= 2000; n++) { var p = n / 2000; if (stepAt(p, zoomL(local(p, 3))) === i) { if (a < 0) a = p; b = p; } }
+      if (a < 0) return 0;
+      return i === 7 ? E[4] : lerp(a, b, i === 8 ? 0.85 : 0.5);
+    }
+    /* Pause motion: the clock stops (as with reduced motion, which draws at time 0); scrolling still moves the story.
+       Remembered for this tab only. */
+    var t0 = performance.now(), frozen = -1, paused = false, btn = document.querySelector('.motion');
+    function clock(now) { return calm ? 0 : frozen >= 0 ? frozen : (now - t0) / 1000; }
+    function setPaused(v, save) {
+      var now = performance.now();
+      if (v && frozen < 0) frozen = (now - t0) / 1000;
+      if (!v && frozen >= 0) { t0 = now - frozen * 1000; frozen = -1; }
+      paused = v;
+      document.documentElement.classList.toggle('paused', v);
+      if (btn) btn.setAttribute('aria-pressed', v ? 'true' : 'false');
+      if (save) { try { sessionStorage.setItem('pv-motion', v ? 'paused' : 'on'); } catch (e) { /* storage off: not remembered */ } }
+      if (v) unlight();
+    }
+    /* the hero torch: a soft light that follows the pointer while the story is at the top (mouse and trackpad only) */
+    var lit = false, torch = !calm && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    function unlight() { if (lit) { lit = false; stage.classList.remove('lit'); } }
+    if (torch) {
+      stage.addEventListener('pointermove', function (e) {
+        if (paused || sp > HERO) return;
+        var r = stage.getBoundingClientRect();
+        stage.style.setProperty('--tx', Math.round(e.clientX - r.left) + 'px');
+        stage.style.setProperty('--ty', Math.round(e.clientY - r.top) + 'px');
+        if (!lit) { lit = true; stage.classList.add('lit'); }
+      });
+      stage.addEventListener('pointerleave', unlight);
+    }
+    var cur = -2, running = false, inView = true, lastP = -1;
     function render(now) {
-      var p = smoothP(), time = reduce ? 0 : (now - t0) / 1000, t = local(p, 3), L = zoomL(t);
+      var p = calm ? 0 : smoothP(), time = clock(now), t = local(p, 3), L = zoomL(t), z = local(p, 4);
       ctx.clearRect(0, 0, W, H);
-      drawWorld(p, time, L); drawCity(p, time, L); drawServices(t, time, L); drawImplant(t, time, L);
-      if (hero) { var ha = 1 - clamp(p / 0.035, 0, 1); hero.style.opacity = ha; hero.style.visibility = ha <= 0 ? 'hidden' : 'visible'; }
+      if (z < 0.3) {
+        drawWorld(p, time, L); drawCity(p, time, L); drawServices(t, time, L); drawImplant(t, time, L);
+        /* the last chapter: the implant scene fades out (erased, so the grid shows through again) */
+        if (z > 0) { ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.globalAlpha = sm(z / 0.3); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+      }
+      /* ...and the camera pulls back out to the globe facing the place it zoomed into */
+      if (z > 0.1) drawWorld(E[1], time, 2.6 * (1 - ease(z / 0.75)), z);
+      if (hero) { var ha = 1 - clamp(p / HERO, 0, 1); hero.style.opacity = ha; hero.style.visibility = ha <= 0 ? 'hidden' : 'visible'; }
+      if (lit && p > HERO) unlight();
+      if (Math.abs(p - lastP) > 0.0005) { lastP = p; stage.style.setProperty('--p', p.toFixed(4)); }
       var st = stepAt(p, L);
       if (st !== cur) {
         cur = st;
         steps.forEach(function (s, k) { s.classList.toggle('on', k === st); });
-        ticks.forEach(function (t, k) { t.classList.toggle('on', k === st); });
+        ticks.forEach(function (a, k) { a.classList.toggle('on', k === st); if (k === st) a.setAttribute('aria-current', 'step'); else a.removeAttribute('aria-current'); });
+        nexts.forEach(function (a, k) { if (a) a.tabIndex = k === st ? 0 : -1; }); /* only the shown caption's Next chip takes focus */
       }
     }
     /* full frame rate while the page moves; when it rests, the small animations (cars, lights) draw at about 20 fps,
-       so a phone is not kept at full load while someone reads a caption */
+       so a phone is not kept at full load while someone reads a caption. Paused, a resting page draws nothing. */
     var lastY = -1, still = 0, tick = 0;
     function frame(now) {
       if (!running) return;
       var y = window.scrollY, settled = Math.abs(sp - progress()) < 0.00005;
       if (y !== lastY || !settled) { still = 0; lastY = y; } else still++;
-      if (still < 20 || (tick++ % 3) === 0) render(now);
+      if (still < 20 || (!paused && (tick++ % 3) === 0)) render(now);
       requestAnimationFrame(frame);
     }
     function start() { if (running || !inView) return; running = true; requestAnimationFrame(frame); }
+
+    /* chapter links (#s1..#s9: the rail, the Next chips, a shared link): scroll to that chapter's place in the story.
+       Smooth, unless motion is paused or the page is just opening. In the calm list the links are plain anchors. */
+    function chapter(h) { var m = /^#s([1-9])$/.exec(h || ''); return m ? +m[1] - 1 : -1; }
+    function go(i, smooth) {
+      var r = sec.getBoundingClientRect(), y = Math.round(window.pageYOffset + r.top + pAt(i) * (r.height - H));
+      if (smooth && !paused) { window.scrollTo({ top: y, behavior: 'smooth' }); return; }
+      var de = document.documentElement; de.style.scrollBehavior = 'auto'; window.scrollTo(0, y); de.style.scrollBehavior = '';
+    }
     size(true);
+    try { if (sessionStorage.getItem('pv-motion') === 'paused') setPaused(true, false); } catch (e) { /* storage off */ }
+    if (btn) btn.addEventListener('click', function () { setPaused(!paused, true); render(performance.now()); });
     render(performance.now());
     window.addEventListener('resize', function () { size(); render(performance.now()); });
-    if (reduce) {
-      window.addEventListener('scroll', function () { requestAnimationFrame(render); }, { passive: true });
-    } else {
-      if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (en) { inView = en[0].isIntersecting; if (inView) start(); else running = false; }).observe(sec);
-      }
-      document.addEventListener('visibilitychange', function () { if (document.hidden) running = false; else start(); });
-      start();
+    if (calm) return;
+    /* the chapters keep their ids for the calm list; in the scroll story they come off, so the browser's own jump to
+       a fragment (a pinned caption, somewhere in the sticky stage) does not fight the story's scroll */
+    steps.forEach(function (s) { s.removeAttribute('id'); });
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest ? e.target.closest('a[href^="#s"]') : null, i = a ? chapter(a.getAttribute('href')) : -1;
+      if (i < 0) return;
+      e.preventDefault();
+      if (location.hash !== a.getAttribute('href')) history.pushState(null, '', a.getAttribute('href'));
+      go(i, true);
+      steps[i].focus({ preventScroll: true }); /* screen readers land on the chapter's caption */
+    });
+    window.addEventListener('hashchange', function () { var i = chapter(location.hash); if (i >= 0) go(i, true); });
+    if (chapter(location.hash) >= 0) {
+      go(chapter(location.hash), false);
+      window.addEventListener('load', function () { var i = chapter(location.hash); if (i >= 0) go(i, false); });
     }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) { inView = en[0].isIntersecting; if (inView) start(); else running = false; }).observe(sec);
+    }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) running = false; else start(); });
+    start();
   }
 })();
