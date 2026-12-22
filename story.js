@@ -60,7 +60,7 @@ void main(){vec3 c=vec3(0);vec2 p=uPx;
   var UP = HEAD + `in vec2 q;out vec4 o;uniform sampler2D uA;uniform vec2 uPx;
 void main(){vec2 p=uPx;vec3 c=texture(uA,q+vec2(-p.x,0)*2.).rgb+texture(uA,q+vec2(p.x,0)*2.).rgb+texture(uA,q+vec2(0,p.y)*2.).rgb+texture(uA,q-vec2(0,p.y)*2.).rgb;
   c+=2.*(texture(uA,q+p).rgb+texture(uA,q-p).rgb+texture(uA,q+vec2(p.x,-p.y)).rgb+texture(uA,q+vec2(-p.x,p.y)).rgb);o=vec4(c/12.,1.);}`;
-  var FIN = HEAD + `in vec2 q;out vec4 o;uniform sampler2D uA,uB,uN;uniform float uT,uExp,uTall,uCl,uCz,uCalm,uAa,uGl,uGx;uniform vec2 uRes,uPx;
+  var FIN = HEAD + `in vec2 q;out vec4 o;uniform sampler2D uA,uB,uN;uniform float uT,uExp,uTall,uCl,uCz,uCalm,uAa,uGl,uGx,uBar;uniform vec2 uRes,uPx;
 float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
 vec3 film(vec3 x){x*=mat3(.842,.0784,.0793,.0423,.8785,.0793,.0424,.0784,.8791);
   x=clamp((log2(max(x,1e-7))+12.4739)/16.5,0.,1.);vec3 a=x*x,b=a*a;
@@ -81,8 +81,8 @@ void main(){vec2 k_=q;float gb=0.;if(uGl>0.){float y=(q.x-.5)*.9+(q.y-.5)*.35-uG
   vec3 c=soft(k_)+texture(uB,k_).rgb*.16;c+=vec3(.011,.016,.026)*gb*(.55+.45*sin((q.x*.9+q.y*.35)*9.));
   if(uCl>0.){vec4 k=cloud((q-.5)*vec2(uRes.x/uRes.y,1.));c=mix(c,k.rgb,smoothstep(1.-uCl*1.25,1.25-uCl*1.25,k.a));}
   vec2 v=q-vec2(.5,.52);float vg=1.-dot(v*vec2(.95,.75),v*vec2(.95,.75))*1.05;
-  /* the quiet corner for the words, and a calm strip for the menu */
-  float t=uTall>.5?1.-.8*smoothstep(.36,.05,q.y):1.-.72*smoothstep(.75,.1,length((q-vec2(.1,.12))*vec2(1.,1.15)));
+  /* the quiet corner for the words, and a calm strip for the menu. uBar: the part a phone's address bar can cover */
+  float t=uTall>.5?1.-.8*smoothstep(.36,.05,q.y)*(1.-.8*step(.001,uBar)*smoothstep(uBar+.01,uBar*.2,q.y)):1.-.72*smoothstep(.75,.1,length((q-vec2(.1,.12))*vec2(1.,1.15)));
   t=mix(1.,t,uCalm)*(1.-.45*smoothstep(.86,1.,q.y));vec2 lw=(q-vec2(.5,.30))*vec2(2.4,6.5);t*=1.-.62*(1.-uCalm)*exp(-dot(lw,lw));
   c/=1.+9.*smoothstep(.85,.96,q.y)*max(c.r,max(c.g,c.b)); /* nothing bright behind the menu */
   c=film(c*uExp*vg*t);
@@ -496,17 +496,20 @@ void main(){float a=smoothstep(i0.w,i0.w+.06,uBk);K=int(aP.z);A=a;R=i0.z;q=aP.xy
       function layer(a, h) { /* a block far from the skin is left empty */
         if (!D) { D = new Float32Array(nx * ny * nz).fill(1); id = {}; V = []; I = []; n = 0; }
         for (var K = h ? hz : 0; K < (h ? nz : hz); K += 4) for (var X = i0; X < nx; X += 4) { var c = f((X + 1.5 - hx) * cs, y0 + (a + 1.5) * cs, z0 + (K + 1.5) * cs); if (Math.abs(c) > cs * 5.5) { if (c < 0) for (var u = 0; u < 64; u++) put(X + (u & 3), a + (u >> 2 & 3), K + (u >> 4), -1); continue; }
-          for (var v = 0; v < 64; v++) { var i = X + (v & 3), j = a + (v >> 2 & 3), k = K + (v >> 4); if (i < nx && j < ny && k < nz) put(i, j, k, f((i - hx) * cs, y0 + j * cs, z0 + k * cs)); } }
+          for (var w = 0; w < 8; w++) { /* the same once more with its eight halves: only what is close to the skin is worked out point by point */
+            var P = X + (w & 1) * 2, Q = a + (w & 2), S = K + (w >> 2) * 2; c = f((P + 0.5 - hx) * cs, y0 + (Q + 0.5) * cs, z0 + (S + 0.5) * cs); if (Math.abs(c) > cs * 3.2) { for (u = 0; u < 8; u++) put(P + (u & 1), Q + (u >> 1 & 1), S + (u >> 2), c); continue; }
+            for (var v = 0; v < 8; v++) { var i = P + (v & 1), j = Q + (v >> 1 & 1), k = S + (v >> 2); if (i < nx && j < ny && k < nz) put(i, j, k, f((i - hx) * cs, y0 + j * cs, z0 + k * cs)); } } }
       }
       function put(i, j, k, d) { if (i < nx && j < ny && k < nz) { D[at(i, j, k)] = d; if (o.sym) D[at(2 * hx - i, j, k)] = d; } }
       function net(a, e, hf) {
-        for (var j = a; j < Math.min(e, ny - 1); j++) for (var k = hf ? hz : 0; k < (hf ? nz - 1 : hz); k++) for (var i = 0; i < nx - 1; i++) {
+        for (var j = a; j < Math.min(e, ny - 1); j++) for (var k = hf ? hz : 0; k < (hf ? nz - 1 : hz); k++) for (var i = i0; i < nx - 1; i++) { /* half of it, where left and right are the same: the other half is its mirror picture */
           var q = at(i, j, k), c = [], u, s = 0, x = 0, y = 0, z = 0, m = 0; for (u = 0; u < 8; u++) { c[u] = D[q + (u & 1) + (u & 2 ? nz * nx : 0) + (u & 4 ? nx : 0)]; if (c[u] < 0) s++; } if (!s || s === 8) continue;
           for (u = 0; u < 8; u++) for (var w = 1; w < 8; w <<= 1) if (!(u & w) && c[u] < 0 !== c[u | w] < 0) { var t = c[u] / (c[u] - c[u | w]); x += (u & 1) + (w === 1 ? t : 0); y += (u >> 1 & 1) + (w === 2 ? t : 0); z += (u >> 2 & 1) + (w === 4 ? t : 0); m++; }
           x = (i - hx + x / m) * cs; y = y0 + (j + y / m) * cs; z = z0 + (k + z / m) * cs;
           var h = o.h || 0.004, d = f(x, y, z), G = norm([f(x + h, y, z) - f(x - h, y, z), f(x, y + h, z) - f(x, y - h, z), f(x, y, z + h) - f(x, y, z - h)]); if (!(G[0] * G[0] >= 0)) G = [0, 0, 1]; d = Math.max(-cs * 0.6, Math.min(cs * 0.6, d)); x -= G[0] * d; y -= G[1] * d; z -= G[2] * d;
           var A = o.ao || 0.07, ao = clamp(f(x + G[0] * A, y + G[1] * A, z + G[2] * A) / A) * 0.6 + clamp(f(x + G[0] * A * 0.36, y + G[1] * A * 0.36, z + G[2] * A * 0.36) / A / 0.36) * 0.4; f(x, y, z);
           if (o.turn) { var U = o.turn, t3 = function (a, b, c) { return [0, 1, 2].map(function (e) { return U[0][e] * a + U[1][e] * b + U[2][e] * c; }); }; V.push.apply(V, t3(x, y, z).concat(t3(G[0], G[1], G[2]), ao)); } else V.push(x, y, z, G[0], G[1], G[2], ao); V.push.apply(V, o.vert(x, y, z)); id[q] = n++;
+          if (o.sym) { V.push(-x, y, z, -G[0], G[1], G[2], ao); V.push.apply(V, o.vert(-x, y, z)); id[at(nx - 2 - i, j, k)] = n++; }
         }
       }
       function weave(a, e) {
@@ -735,8 +738,9 @@ void main(){if(uFd!=0.){float r=fract(52.9829*fract(dot(floor(gl_FragCoord.xy),v
       { jaw: 1.12, wide: 1.04, nose: 1.16, len: 0.004, lip: 0.72, brow: 1.22, cheek: 0.92, chin: 1.0, hair: 0.006, neck: 1.08 }];
     o.make = function (fine) { var s = [], c = fine ? 0.0155 : 0.034, t = fine ? 'h' : 'c'; if (small && fine) c = 0.019; BODY.forEach(function (b) { s = s.concat(build({ id: t + b.n, part: 1, sym: 1, box: [-0.46, 0.46, -c * 0.6, 1.80, -0.20, 0.24], form: function (x, y, z) { return form(x, y, z, b); }, vert: function (x, y, z) { var m = 0; for (var u = 1; u < 5; u++) if (g[u] < g[m]) m = u; var B = bones(x, y, z, m); return [B[0], B[1], B[2], +(m === 0), +(m === 1), +(m === 2), +(m === 3)]; } }, c)); }); return s; };
     /* what is only needed close by, made when there is time left */
-    o.fine = function () { var s = []; BODY.forEach(function (b, i) { s.push(function () { rings(b); });
-        s = s.concat(build({ id: 'f' + i, sym: 1, rows: 1, h: 0.0016, ao: 0.03, box: [-0.10, 0.10, 1.424, 1.785, -0.172, 0.128], form: function (x, y, z) { return face(x, y, z, FACE[i]); }, vert: function (x, y, z) { return [1, 2, y > 1.62 ? 1 : ssm(1.47, 1.565, y), hv, ev, 0, 0]; } }, small ? 0.0042 : 0.0031)); });
+    o.heads = function () { var s = []; BODY.forEach(function (b, i) { s.push(function () { rings(b); });
+        s = s.concat(build({ id: 'f' + i, sym: 1, rows: 1, h: 0.0016, ao: 0.03, box: [-0.10, 0.10, 1.424, 1.785, -0.172, 0.128], form: function (x, y, z) { return face(x, y, z, FACE[i]); }, vert: function (x, y, z) { return [1, 2, y > 1.62 ? 1 : ssm(1.47, 1.565, y), hv, ev, 0, 0]; } }, small ? 0.0042 : 0.0031)); }); return s; };
+    o.hands = function () { var s = [];
       var ax = HD, zf = norm(add([0, 0, 1], ax, -ax[2])), pn = [-cL, -sL, 0]; ['r', 'g', 't'].forEach(function (k) { var H = grip(k), t = build({ id: 'g' + k, rows: 2, h: 0.0014, ao: 0.022, box: [-0.046, 0.076, -0.05, 0.204, -0.030, 0.076], form: function (x, y, z) { return hand(x, y, z, H); }, vert: function (x, y, z) { return [11, 11, 0].concat(detail([x, y, z], H)); }, turn: [zf, ax, pn] }, small ? 0.0036 : 0.0027); s = s.concat(t); });
       return s; };
     /* one figure: body, size, where, colours. The pose is in M. near: who this is, close enough to have a face */
@@ -1807,11 +1811,12 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
     }
     c.restore();
   }
-  /* ---------- work that needs no picture: noise, the city's plan, the people. A Worker does it beside the page and hands
-     over plain numbers, which the page then gives to the graphics card one at a time ---------- */
+  /* ---------- work that needs no picture: noise, the city's plan, the people. Workers do it beside the page and hand
+     over plain numbers, which the page then gives to the graphics card one at a time. A computer or phone with cores to
+     spare gets two or three of them, so nobody is without a face for long ---------- */
   var got = {}, inbox = [], hand = null, heard = false, LOC = {}, asked = '';
   function out(k, d) { if (!WK) { got[k] = d; return; } var b = []; Object.keys(d).forEach(function (n) { if (d[n].buffer) b.push(d[n].buffer); }); postMessage({ k: k, d: d }, d.buffer ? [d.buffer] : b); }
-  var JOB = { n: function () { return [function () { out('n', noiseData()); }]; }, city: function () { return [function () { out('city', City.job()); }]; }, c: function () { return People.make(false); }, h: function () { return People.make(true); }, f: People.fine };
+  var JOB = { n: function () { return [function () { out('n', noiseData()); }]; }, city: function () { return [function () { out('city', City.job()); }]; }, c: function () { return People.make(false); }, h: function () { return People.make(true); }, f: People.heads, g: People.hands };
   if (WK) {
     var todo = [];
     var turnOf = function () {
@@ -1821,22 +1826,25 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
     self.onmessage = function (e) { var m = e.data, i; if (m.order) { small = m.small; todo = m.order; turnOf(); } else if ((i = todo.indexOf(m.first)) > 0) { todo.splice(i, 1); todo.unshift(m.first); } };
     return;
   }
-  function fire() { if (hand) hand.terminate(); hand = null; }
+  function fire() { if (hand) hand.forEach(function (w) { w.terminate(); }); hand = null; }
   function hire(p) {
     fire(); got = {}; inbox = []; LOC = {}; heard = false; asked = '';
     try {
-      if (!window.Worker || !SELF || !SELF.src) return; var w = hand = new Worker(SELF.src);
-      w.onmessage = function (e) { heard = true; if (w === hand) inbox.push(e.data); };
-      w.onerror = function (e) { e.preventDefault(); if (w === hand) fire(); };
-      w.postMessage({ small: small, order: p > S.near - 0.02 && p < S.rise ? ['n', 'h', 'f', 'city', 'c'] : ['n', 'city', 'c', 'h', 'f'] });
-      setTimeout(function () { if (w === hand && !heard) fire(); }, 3000);
-    } catch (e) { hand = null; /* not allowed here: the page does it itself */ }
+      if (!window.Worker || !SELF || !SELF.src) return; var k = navigator.hardwareConcurrency || 2, late = p > S.near - 0.02 && p < S.rise, all = hand = [];
+      (k > 5 ? [['n', 'city', 'c'], ['h', 'f'], ['g']] : k > 3 ? [['n', 'city', 'c', 'g'], ['h', 'f']] : [late ? ['n', 'h', 'f', 'g', 'city', 'c'] : ['n', 'city', 'c', 'h', 'f', 'g']]).forEach(function (order) {
+        var w = new Worker(SELF.src); all.push(w);
+        w.onmessage = function (e) { heard = true; if (all === hand) inbox.push(e.data); };
+        w.onerror = function (e) { e.preventDefault(); if (all === hand) fire(); };
+        w.postMessage({ small: small, order: order });
+      });
+      setTimeout(function () { if (all === hand && !heard) fire(); }, 3000);
+    } catch (e) { fire(); /* not allowed here: the page does it itself */ }
   }
   function take() { var m = inbox.shift(); if (m.id) People.mesh(m.id, m.V, m.I, m.n0); else if (m.done) got[m.done] = got[m.done] || true; else got[m.k] = m.d; }
   /* 0: it is there. 2: the Worker is at it. 1: a piece of it was done here, and there is more */
   function need(k) {
     var t = performance.now(); while (!got[k] && inbox.length && performance.now() - t < 5) take(); if (got[k]) return 0;
-    if (hand) { if (asked !== k) { asked = k; hand.postMessage({ first: k }); } return 2; }
+    if (hand) { if (asked !== k) { asked = k; hand.forEach(function (w) { w.postMessage({ first: k }); }); } return 2; }
     var L = LOC[k] || (LOC[k] = JOB[k]()); L.shift()(); if (!L.length) got[k] = got[k] || true; return got[k] ? 0 : 1;
   }
 
@@ -1845,21 +1853,22 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
      the screen, and rest once it stands still, which only has to be sharp ---------- */
   var LV = small ? [{ d: 2, a: 4, r: 0.6, q: 1 }, { d: 1.5, a: 4, r: 0.6, q: 1 }, { d: 1.25, a: 4, r: 0.6, q: 1 }, { d: 1, a: 0, r: 0.6, q: 2 }, { d: 0.8, a: 0, r: 0, q: 3 }]
     : [{ d: 1.5, a: 4, r: 0.5, q: 0 }, { d: 1, a: 4, r: 0.4, q: 1 }, { d: 0.85, a: 2, r: 0.35, q: 2 }, { d: 0.7, a: 0, r: 0, q: 3 }];
-  var mv = small ? 2 : 0, rest = small ? 1 : 0, level = LV[mv].q, SET = [], DP = 0, cz0, main, res, ref, port, tiny, blm = [], ready = false, dead = false, UD = 1;
+  var mv = small ? 2 : 0, rest = small ? 1 : 0, level = LV[mv].q, SET = [], DP = 0, cz0, main, res, ref, port, tiny, blm = [], ready = false, dead = false, UD = 1, BAR = 0;
   function dims(i) { /* very large screens: never more than 3.2 million points, a phone never more than 1.7 */
     var k = Math.min(DP, LV[i].d, Math.sqrt((small ? 1.7e6 : 3.2e6) / (W * H))); return [Math.round(W * k), Math.round(H * k)]; }
   function size() {
     var r = cv.getBoundingClientRect(), dp = window.devicePixelRatio || 1, w = Math.max(1, r.width), h = Math.max(1, r.height), e = steps[6];
-    if (e && !calm) { CT = steps[7].offsetTop + parseFloat(getComputedStyle(e).paddingTop) - 8; zo = small || w / h < 0.85; AT = w / h < 0.85 ? [0, 60, w, e.offsetTop + parseFloat(getComputedStyle(e).paddingTop) - 10] : [Math.min(w * 0.6, e.offsetLeft + e.offsetWidth + 14), 54, w - 8, h - 12]; }
+    if (e && !calm) { CT = steps[7].offsetTop + parseFloat(getComputedStyle(e).paddingTop) - 8; zo = small || w / h < 0.85; AT = w / h < 0.85 ? [0, 60, w, e.offsetTop + parseFloat(getComputedStyle(e).paddingTop) - 10] : [Math.min(w * 0.6, e.offsetLeft + e.offsetWidth + 14), 54, w - 8, hero.offsetHeight - 12]; } /* the hero ends where the phone's address bar may begin, the picture goes on below it */
+    BAR = calm ? 0 : Math.max(0, 1 - hero.offsetHeight / h);
     if (w === W && h === H && dp === DP && SET.length) return;
     W = w; H = h; DP = dp; tall = W / H < 0.85; KT = KG = '';
     UD = Math.min(dp, 2); uc.width = Math.round(W * UD); uc.height = Math.round(H * UD); ui.setTransform(UD, 0, 0, UD, 0, 0);
-    SET.forEach(scrap); SET = []; fit(); pick(rest);
+    SET.forEach(scrap); SET = []; fit(); pick(rest); last = 0; /* a canvas with a new size is empty: draw in this same frame */
   }
   function scrap(s) { [s.main, s.res, s.port].concat(s.blm).forEach(drop); }
   /* what follows a change of quality: the page's own canvas has the size of the still picture, the mirror one size for both */
   function fit() {
-    var c = dims(rest), d = small ? [Math.round(W), Math.round(H)] : dims(mv), q = LV[mv]; level = q.q; if (cv.width !== c[0] || cv.height !== c[1]) { cv.width = c[0]; cv.height = c[1]; }
+    refit = false; var c = dims(rest), d = small ? [Math.round(W), Math.round(H)] : dims(mv), q = LV[mv]; level = q.q; if (cv.width !== c[0] || cv.height !== c[1]) { cv.width = c[0]; cv.height = c[1]; }
     var a = Math.round(d[0] * q.r), b = Math.round(d[1] * q.r); if (ref && (ref.w !== a || ref.h !== b)) { drop(ref); ref = null; } if (a && !ref) ref = target(a, b, gl.R11F_G11F_B10F, 5);
     SET.forEach(function (s, i) { if (i !== mv && i !== rest) { scrap(s); delete SET[i]; } });
   }
@@ -1877,8 +1886,8 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
   /* is the screen kept up with? Thirty pictures while the page moves are one look. A screen faster than 100 a second that is
      missed gets a steady half of its rate first; then the picture gets smaller; a step that did not help is taken back,
      because then it is not the graphics card that is slow */
-  var win = [], rg = [], pace = 1, was = 0, good = 0, stuck = false, capped = false, held = false, gm = -1, gr = -1;
-  function change(m, r) { mv = m; rest = Math.min(r, m); win = []; rg = []; good = 0; gm = gr = -1; fit(); dirty = true; }
+  var win = [], rg = [], pace = 1, was = 0, good = 0, stuck = false, refit = false, capped = false, held = false, gm = -1, gr = -1;
+  function change(m, r) { mv = m; rest = Math.min(r, m); win = []; rg = []; good = 0; gm = gr = -1; refit = dirty = true; /* fitted just before the next picture is drawn: it empties the canvas */ }
   function judge(gap, still) {
     if (still) { /* standing still, about thirty pictures a second are asked for */
       rg.push(gap); if (rg.length < 14) return; var m = rg.sort(function (a, b) { return a - b; })[7]; rg = [];
@@ -1916,11 +1925,11 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
   function tend(still) { /* what is needed now, then what comes next. True when it took part of this frame */
     if (dead || !ready) return false; var p = sp < 0 ? progress() : sp, i, e, one = null, t1 = performance.now();
     for (i = 0; i < 4; i++) { e = ALL[i]; if (e.s !== 3 && inside(e, p)) one = e; }
-    if (!one && t1 - born > 900) { var b = 9; for (i = 0; i < 4; i++) { e = ALL[i]; if (e.s !== 3) { var d = e.a - p; if (d < 0) d = 0.5 + p - e.b; if (d < b) { b = d; one = e; } } } if (one && b > 0.42 && one.s === 0) one = null; }
+    if (!one && (up === 1 || moved > born)) { var b = 9; for (i = 0; i < 4; i++) { e = ALL[i]; if (e.s !== 3) { var d = e.a - p; if (d < 0) d = 0.5 + p - e.b; if (d < b) { b = d; one = e; } } } if (one && b > 0.42 && one.s === 0) one = null; }
     if (one) { var on = inside(one, p), most = on ? 10 : still ? 5 : 1; while (work(one, on) && one.s === 2 && !one.wait && performance.now() - t1 < most); if (!one.wait) return true; }
     if (inbox.length) { take(); dirty = true; return true; }
     /* no Worker: faces and hands are made here, only while the page stands still */
-    if (!one && !hand && !got.f && still && ALL[2].s === 3) { while (need('f') === 1 && performance.now() - t1 < 6); dirty = true; return true; }
+    var kf = got.f ? 'g' : 'f'; if (!one && !hand && !got[kf] && still && ALL[2].s === 3) { while (need(kf) === 1 && performance.now() - t1 < 6); dirty = true; return true; }
     return false;
   }
 
@@ -1949,7 +1958,7 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
     gl.disable(gl.BLEND);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cv.width, cv.height); use(P.fin); f1('uAa', main ? 0 : 1); v2('uPx', 1 / rw, 1 / rh);
     /* the pane itself, as the lens goes through it: a soft sheen that crosses the picture, tied to the place and not to the clock */
-    cz0 = (p - 0.4565) / 0.0105; f1('uGl', Math.pow(Math.max(0, 1 - cz0 * cz0), 2)); f1('uGx', cz0 * 0.9); bind(0, res.t); bind(1, blm[0].t); i1('uA', 0); i1('uB', 1); f1('uT', t); f1('uExp', 2.7); bind(2, T.n); i1('uN', 2); f1('uCl', cl); f1('uCz', cz); v2('uRes', rw, rh); f1('uCalm', step(0.02, 0.05, p) * (1.18 - 0.18 * step(0.262, 0.28, p) * (1 - step(0.92, 0.935, p)))); f1('uTall', tall ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    cz0 = (p - 0.4565) / 0.0105; f1('uGl', Math.pow(Math.max(0, 1 - cz0 * cz0), 2)); f1('uGx', cz0 * 0.9); bind(0, res.t); bind(1, blm[0].t); i1('uA', 0); i1('uB', 1); f1('uT', t); f1('uExp', 2.7); bind(2, T.n); i1('uN', 2); f1('uCl', cl); f1('uCz', cz); v2('uRes', rw, rh); f1('uCalm', step(0.02, 0.05, p) * (1.18 - 0.18 * step(0.262, 0.28, p) * (1 - step(0.92, 0.935, p)))); f1('uTall', tall ? 1 : 0); f1('uBar', BAR); gl.drawArrays(gl.TRIANGLES, 0, 3);
     words(p, t, W0 && W0.s === 3 ? W0.w : null);
   }
   /* The monitor's words have a canvas of their own that keeps one size and is laid over the glass by its four corners, so
@@ -1987,7 +1996,7 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
       var q = Room.glass(), ev = clamp((p - S.desk - 0.012) / (S.into - 0.024 - S.desk - 0.012)), sq = Math.abs(q[0][1] - q[1][1]) + Math.abs(q[0][0] - q[3][0]) < 0.6;
       sharp = still && a === 1 && sq;
       if (sharp) { k = [ev, Math.floor(ev > 0.5 && ev < 0.9 ? t * 3 : t), q[0], q[2]].join(); if (k !== KT) { wipe(); KT = k; tasks(ui, q[0][0], q[0][1], q[2][0] - q[0][0], q[2][1] - q[0][1], ev, Math.floor(t * 3) / 3); } else glassText(ev, t, now); }
-      else { glassText(ev, t, now); gc.style.transform = lay4(q, gc.width, gc.height); gc.style.opacity = a; }
+      else { glassText(ev, t, now); gc.style.transform = lay4(q, gc.width, gc.height); gc.style.opacity = a * ease(up); }
     }
     if ((a > 0 && !sharp) !== gon) { gon = !gon; gc.style.visibility = gon ? 'visible' : 'hidden'; }
     if (b > 0) {
@@ -1995,6 +2004,12 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
       if (k !== KT && (still || now - gt > 30 || !KT)) { wipe(); KT = k; gt = now; code(ui, ev, Math.floor(t * 3) / 3, b, o); }
     } else if (!sharp) wipe();
   }
+
+  /* ---------- the way in: the picture comes out of the dark, soft at both ends. It moves on with the pictures that are
+     really shown, never by more than a small step, so a slow moment makes it longer and does not skip it ---------- */
+  var up = 0;
+  function rise(ms) { up = Math.min(1, up + ms / 1400); if (up > 0.9999) up = 1; var v = ease(up); cv.style.opacity = v; uc.style.opacity = v; dirty = true; }
+  if (!calm) { cv.style.transition = 'none'; rise(0); }
 
   /* ---------- when to draw ---------- */
   var clock0 = 0, frozen = 0, paused = false, inView = true, running = false, sp = -1, moved = -1e4, last = 0, seen = 0, base = 16.7, prev = 0, dirty = true, cur = -2, lit = false, born = 0, lastP = -1, lastH = -1;
@@ -2031,9 +2046,9 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
     var st = now - moved > 160, busy = tend(st); if (st !== still) { still = st; dirty = true; win = []; rg = []; }
     /* paused and at rest: nothing to draw. At rest: about 30 frames a second is enough */
     if (paused && !dirty) return;
-    if (still && seen > 40 && (rest !== mv || now - moved > 1500) && now - last < 30) return;
+    if (still && up === 1 && seen > 40 && (rest !== mv || now - moved > 1500) && now - last < 30) return;
     if (now - last < (pace > 1 ? base * 1.5 : 5)) return;
-    gap = now - last; last = now; dirty = false; pick(still ? rest : mv);
+    gap = now - last; last = now; dirty = false; if (refit) fit(); pick(still ? rest : mv); if (up < 1) rise(seen < 2 ? 0 : Math.min(gap, 40));
     /* where the browser allows it, one frame in ten is timed on the graphics card itself */
     var q = tim && !tq && seen % 10 === 5; if (q) { tq = gl.createQuery(); tq.still = still; gl.beginQuery(tim.TIME_ELAPSED_EXT, tq); }
     render(sp, clock(now));
@@ -2062,7 +2077,7 @@ void main(){vec4 a=uInv*vec4(q*2.-1.,1.,1.);vec3 d=normalize(a.xyz/a.w-uCam);if(
     })();
   }
 
-  cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); dead = true; ready = false; stop(); root.classList.remove('ready'); });
+  cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); dead = true; ready = false; stop(); up = 0; rise(0); root.classList.remove('ready'); });
   cv.addEventListener('webglcontextrestored', function () { dead = false; boot(); start(); });
 
   /* the light over the first screen follows the pointer while the story is at the top (mouse and trackpad only) */
